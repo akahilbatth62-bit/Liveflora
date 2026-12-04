@@ -33,8 +33,12 @@ export default [
     },
   },
   {
-    // Playwright tests and root config files
-    files: ['e2e/**/*.js', '*.config.{js,mjs}', 'client/vite.config.js'],
+    // Playwright tests and root config (CommonJS, Node.js)
+    files: ['e2e/**/*.js', 'playwright.config.js'],
+    languageOptions: { sourceType: 'commonjs', globals: globals.node },
+  },
+  {
+    files: ['eslint.config.mjs', 'client/vite.config.js'],
     languageOptions: { sourceType: 'module', globals: globals.node },
   },
   {
