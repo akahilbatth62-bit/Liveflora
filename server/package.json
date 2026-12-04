@@ -7,7 +7,6 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "db:setup": "prisma db push && node prisma/seed.js",
-    "db:reset": "prisma db push --force-reset && node prisma/seed.js",
     "seed": "node prisma/seed.js",
     "prisma:studio": "prisma studio",
     "start:e2e": "node scripts/start-e2e.js",
