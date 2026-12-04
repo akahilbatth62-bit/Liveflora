@@ -69,3 +69,49 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+
+  production-build:
+    name: Production build (same as Render) + E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_ENV: production
+      JWT_SECRET: ci-only-secret
+      PORT: 4500
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      # Exactly Render's buildCommand from render.yaml
+      - run: npm ci --include=dev && npm run build
+      # Exactly Render's startCommand: must create + seed the DB and serve the app
+      - name: Smoke test `npm start`
+        run: |
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:4500/api/health && break; sleep 2; done
+          curl -sf localhost:4500/api/health
+          curl -sf localhost:4500/shop | grep -q '<div id="root">'
+          curl -sf "localhost:4500/api/products?limit=1" | grep -q '"total":32'
+          curl -sf -X POST localhost:4500/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"admin@liveflora.com","password":"Admin123!"}' | grep -q '"role":"ADMIN"'
+          echo "Smoke test passed"
+      - name: Show server log
+        if: always()
+        run: cat server.log
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: E2E tests against the production build
+        run: npx playwright test
+        env:
+          E2E_TARGET: production
+          NODE_ENV: test
+          PORT: ""
+      - name: Upload Playwright report (production build)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-production
+          path: playwright-report/
+          retention-days: 14
