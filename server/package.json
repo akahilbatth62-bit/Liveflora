@@ -12,7 +12,8 @@
     "start:e2e": "node scripts/start-e2e.js",
     "test": "jest --runInBand",
     "test:coverage": "jest --runInBand --coverage",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "start:prod": "node scripts/start-prod.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
@@ -26,11 +27,11 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.1",
+    "prisma": "6.19.3",
     "zod": "^4.1.12"
   },
   "devDependencies": {
     "jest": "^30.2.0",
-    "prisma": "6.19.3",
     "supertest": "^7.1.4"
   }
 }
