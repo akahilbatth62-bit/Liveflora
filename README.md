@@ -7,7 +7,7 @@ gardening accessories (tools, soil, pots, fertilizer); administrators manage pro
 
 It is a portfolio project built to show **full-stack development and QA skills**: a REST API with a real SQL
 database and transactions, a React single-page app, role-based security, and a layered automated test suite
-(83 API tests + 29 end-to-end tests) running in CI on every push.
+(87 API tests + 29 end-to-end tests) running in CI on every push.
 
 > New to the codebase or re-learning web development? Start with **[LEARNING.md](LEARNING.md)** — it explains the
 > whole project step by step and ends with 12 interview questions and answers.
@@ -20,6 +20,7 @@ database and transactions, a React single-page app, role-based security, and a l
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
 - [Database schema (ERD)](#database-schema-erd)
+- [Live demo & deployment](#live-demo--deployment)
 - [Getting started on Windows](#getting-started-on-windows)
 - [Demo accounts](#demo-accounts)
 - [npm scripts](#npm-scripts)
@@ -185,6 +186,16 @@ Design notes: money is stored as **integer cents**; `CART_ITEM` has a unique `(u
 **snapshot** the product name and price (prices change, history must not); deleting a product sets
 `ORDER_ITEM.productId` to `NULL` instead of deleting order history.
 
+## Live demo & deployment
+
+LiveFlora deploys to **Render's free plan** as a single web service: Express serves both the API and the built React
+app. SQLite runs inside the service and the demo data is **re-seeded automatically on every start** (the free plan's
+disk is temporary). Setup is described in [`render.yaml`](render.yaml); the beginner walkthrough is in
+**[DEPLOYMENT.md](DEPLOYMENT.md)**.
+
+> Live URL: _add your `https://<name>.onrender.com` link here after deploying._ The free service sleeps when idle,
+> so the first load can take up to a minute.
+
 ## Getting started on Windows
 
 ### Prerequisites
@@ -248,6 +259,8 @@ Run from the repository root:
 | `npm run test:e2e:report` | Open the last Playwright HTML report |
 | `npm run test:all` | Lint, API tests and E2E tests |
 | `npm run build` | Production build of the client into `client/dist` |
+| `npm start` | Production start (what Render runs): create DB, seed if empty, serve API + built client on `$PORT` |
+| `npm run test:e2e:prod` | Build, then run the E2E suite against the production server |
 
 ## API endpoints
 
@@ -293,11 +306,11 @@ illegal status change) · `500` unexpected error (details logged, never sent to 
 | Layer | Tool | Count | Location |
 | --- | --- | --- | --- |
 | Unit | Jest | 9 | `server/tests/unit.test.js` |
-| API / integration | Jest + Supertest | 74 | `server/tests/*.test.js` |
+| API / integration | Jest + Supertest | 78 | `server/tests/*.test.js` |
 | End-to-end | Playwright (Chromium) | 29 | `e2e/tests/*.spec.js` |
 
 ```powershell
-npm test                 # API tests (about 20 s)
+npm test                 # unit + API tests (about 20 s)
 npm run test:e2e         # E2E tests; first time only: npx playwright install chromium
 npm run test:e2e:report  # open the HTML report
 ```
@@ -308,8 +321,9 @@ npm run test:e2e:report  # open the HTML report
 - E2E tests use the **Page Object Model** (`e2e/pages`) and custom fixtures (`e2e/fixtures/test.js`) that arrange
   data through the API so each test only drives the journey it is about. Playwright starts the API with a fresh
   `e2e.db` and the Vite client automatically.
-- CI (`.github/workflows/ci.yml`) runs lint + build, API tests (with coverage artifact) and E2E tests (with the
-  Playwright HTML report uploaded as an artifact) on every push and pull request.
+- CI (`.github/workflows/ci.yml`) runs lint + build, API tests (with coverage artifact), E2E tests (with the
+  Playwright HTML report uploaded as an artifact), and a **production job** that runs Render's exact build and start
+  commands, smoke-tests them, and runs the E2E suite against the production build, on every push and pull request.
 
 See [docs/TEST_PLAN.md](docs/TEST_PLAN.md) for scope, strategy and the traceability matrix, and
 [docs/BUG_REPORTS.md](docs/BUG_REPORTS.md) for bugs found during development.
@@ -363,8 +377,7 @@ _To refresh them, run the app and replace the files in `docs/screenshots/`._
 - **httpOnly cookie sessions** (or short-lived access + refresh tokens) instead of a token in `localStorage`, plus
   rate limiting on login and password reset by email.
 - **Product images** uploaded to cloud storage (S3/Cloudinary) instead of generated illustrations.
-- **Database migrations** (`prisma migrate`) and a hosted PostgreSQL database; deploy API + client (e.g. Render,
-  Fly.io, Vercel).
+- **Database migrations** (`prisma migrate`) and a hosted PostgreSQL database so data survives restarts on Render.
 - Wishlists, product reviews and ratings, discount codes, email notifications on status changes.
 - Search improvements: full-text search, faceted counts, debounced live search.
 - More testing: visual regression, accessibility checks with axe in Playwright, load testing the checkout,

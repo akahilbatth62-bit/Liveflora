@@ -38,7 +38,7 @@ plants reliably, that inventory is always correct, and that admin-only functions
 
 ```
           ▲  E2E (Playwright, 29)        – real browser, full user journeys
-         ▲▲▲ API / integration (Jest+Supertest, 74) – HTTP + real SQLite DB
+         ▲▲▲ API / integration (Jest+Supertest, 78) – HTTP + real SQLite DB
        ▲▲▲▲▲ Unit (Jest, 9)              – pure functions (payment, totals)
 ```
 
@@ -60,6 +60,7 @@ and data-isolation testing (another customer's orders).
 | --- | --- | --- |
 | Local dev | `npm test`, `npm run test:e2e` on Windows / macOS / Linux, Node 22 | SQLite files `test.db`, `e2e.db` (never the dev DB) |
 | CI | GitHub Actions, `ubuntu-latest`, Node 22, Chromium | Same, created fresh per run |
+| Production-like | CI job running Render's exact build/start commands; E2E suite against the built app served by Express | `prod.db` / `e2e.db`, auto-seeded on start |
 
 Artifacts: Playwright HTML report (`playwright-report`), traces/videos/screenshots on failure, Jest coverage report.
 

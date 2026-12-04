@@ -430,6 +430,14 @@ flaky.
 `npm ci` installs exactly what's in `package-lock.json`, so CI uses the same versions as your machine. A green tick on
 the commit means "this version is safe to merge".
 
+### Deployment (Render)
+In production there is no Vite dev server. `npm run build` turns the React code into plain static files in
+`client/dist`, and Express serves them (`server/src/app.js`). Any non-`/api` URL gets `index.html`, a "SPA fallback",
+so React Router can show `/shop` or `/orders/5` even when the page is loaded directly. Because the website and API
+share one origin, no CORS setup is needed and only one free service runs. Render's free disk is wiped on every
+restart, so `server/scripts/start-prod.js` creates the tables and seeds demo data on start-up. A CI job runs exactly
+the same build and start commands, so a green CI means the deploy should work. Step-by-step: [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## 11. Exercises to practise
 
 Small, real changes are the fastest way to learn. Try these, and write a test for each:
