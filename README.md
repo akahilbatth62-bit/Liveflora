@@ -200,13 +200,11 @@ No database server is needed — SQLite is a single file created automatically.
 git clone https://github.com/akahilbatth62-bit/liveflora.git
 cd liveflora
 
-# 1. Create your environment file from the template
-Copy-Item server\.env.example server\.env        # Command Prompt: copy server\.env.example server\.env
-
-# 2. Install dependencies, create the database and load demo data
+# 1. Install dependencies, create server\.env from .env.example (if missing),
+#    create the SQLite database and load demo data
 npm run setup
 
-# 3. Start the API (http://localhost:4000) and the website (http://localhost:5173) together
+# 2. Start the API (http://localhost:4000) and the website (http://localhost:5173) together
 npm run dev
 ```
 
@@ -241,7 +239,7 @@ Run from the repository root:
 
 | Script | What it does |
 | --- | --- |
-| `npm run setup` | Install all dependencies, create the database and seed it |
+| `npm run setup` | Install dependencies, create `server/.env` if missing, create the database and seed it |
 | `npm run dev` | Start API + client together (with auto-reload) |
 | `npm run seed` | Wipe and re-seed the database with demo data |
 | `npm run lint` | ESLint over server, client and tests (fails on warnings) |
