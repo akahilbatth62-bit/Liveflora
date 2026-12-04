@@ -1,0 +1,32 @@
+# Render "Blueprint": tells Render how to build and run LiveFlora.
+# One FREE web service runs the Express API AND serves the built React app.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: liveflora
+    runtime: node
+    plan: free
+    # Install everything (Vite is a devDependency needed for the build),
+    # then build the React app into client/dist.
+    buildCommand: npm ci --include=dev && npm run build
+    # Creates the SQLite tables, seeds demo data if empty, starts the server.
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # SQLite file inside the service. The free plan's disk is temporary, so
+      # this is recreated and re-seeded on every deploy/restart/wake-up.
+      - key: DATABASE_URL
+        value: file:./prod.db
+      # Render generates a long random secret for signing login tokens.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Set to "true" to wipe and re-seed demo data on every start.
+      - key: RESET_DEMO_DATA_ON_START
+        value: "false"
