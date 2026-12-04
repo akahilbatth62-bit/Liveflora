@@ -9,7 +9,6 @@ function notFound(req, _res, next) {
 // Centralised error handler: Express recognises it by its 4 arguments.
 // Every thrown/rejected error ends up here, so the API always answers with the
 // same JSON shape: { error: { message, details? } }.
-// eslint-disable-next-line no-unused-vars
 function errorHandler(err, _req, res, _next) {
   let status = 500;
   let message = 'Internal server error';

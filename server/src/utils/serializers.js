@@ -3,7 +3,6 @@
 
 function publicUser(user) {
   if (!user) return null;
-  // eslint-disable-next-line no-unused-vars
   const { passwordHash, ...safe } = user;
   return safe;
 }
