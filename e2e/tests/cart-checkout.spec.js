@@ -105,3 +105,27 @@ test.describe('Cart and checkout', () => {
     await expect(checkoutPage.field('city')).toHaveValue('Phoenix');
   });
 });
+
+test('cart warns and blocks checkout when stock drops below the cart quantity', async ({
+  api, loginAs, productPage, cartPage,
+}) => {
+  await api.setStock('zebra-haworthia', 10);
+  const user = await api.registerCustomer();
+  await loginAs(user.token);
+  await productPage.open('zebra-haworthia');
+  await productPage.addToCart(5);
+  await expect(productPage.cartCount).toHaveText('5');
+
+  await api.setStock('zebra-haworthia', 3); // e.g. an admin corrected the inventory
+  await cartPage.open();
+  await expect(cartPage.page.getByTestId('cart-stock-warning')).toHaveText('Only 3 left — please lower the quantity.');
+  await expect(cartPage.checkoutButton).toBeDisabled();
+
+  // Lowering the quantity is always allowed, and fixes the problem.
+  const item = cartPage.item('Zebra Haworthia');
+  await item.decrease();
+  await item.decrease();
+  await expect(item.quantity).toHaveText('3');
+  await expect(cartPage.page.getByTestId('cart-stock-warning')).toHaveCount(0);
+  await expect(cartPage.checkoutButton).toBeEnabled();
+});

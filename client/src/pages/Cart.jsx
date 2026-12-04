@@ -21,6 +21,9 @@ export default function Cart() {
     }
   };
   const changeQty = run(updateItem);
+  // Stock can drop after an item was added (another customer bought it, or an
+  // admin changed it). Block checkout until the cart is valid again.
+  const hasStockProblem = cart.items.some((i) => i.quantity > i.product.stock);
   const remove = run(removeItem);
 
   if (!ready) return <Spinner />;
@@ -46,6 +49,11 @@ export default function Cart() {
               <div className="cart-item-info">
                 <Link to={`/products/${item.product.slug}`} data-testid="cart-item-name">{item.product.name}</Link>
                 <p className="muted small">{formatPrice(item.product.priceCents)} each · {item.product.stock} in stock</p>
+                {item.quantity > item.product.stock && (
+                  <p className="stock-warning small" data-testid="cart-stock-warning">
+                    {item.product.stock === 0 ? 'Now out of stock — please remove it.' : `Only ${item.product.stock} left — please lower the quantity.`}
+                  </p>
+                )}
               </div>
               <div className="qty-control" aria-label={`Quantity for ${item.product.name}`}>
                 <button
@@ -71,7 +79,11 @@ export default function Cart() {
           ))}
         </ul>
         <OrderSummary cart={cart}>
-          <Link to="/checkout" className="btn btn-block" data-testid="checkout-button">Proceed to checkout</Link>
+          {hasStockProblem ? (
+            <button className="btn btn-block" disabled data-testid="checkout-button">Fix stock issues to continue</button>
+          ) : (
+            <Link to="/checkout" className="btn btn-block" data-testid="checkout-button">Proceed to checkout</Link>
+          )}
         </OrderSummary>
       </div>
     </div>

@@ -285,3 +285,4 @@ legend { font-weight: 600; padding: 0 0.3rem; }
 .status-bar-fill.status-shipped { background: #4a93c0; }
 .status-bar-fill.status-delivered { background: var(--leaf); }
 .status-bar-fill.status-cancelled { background: #a89d9d; }
+.stock-warning { color: var(--danger); font-weight: 600; margin: 0.2rem 0 0; }

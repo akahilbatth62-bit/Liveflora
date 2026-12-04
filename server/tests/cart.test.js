@@ -64,6 +64,23 @@ describe('Cart', () => {
     expect(tooMany.status).toBe(409);
   });
 
+  it('still allows lowering the quantity after stock dropped below it', async () => {
+    const pothos = await getProductByName('Golden Pothos');
+    await add(pothos.id, 5);
+    await prisma.product.update({ where: { id: pothos.id }, data: { stock: 2 } });
+
+    const stillTooMany = await api().patch(`/api/cart/items/${pothos.id}`).set(bearer(token)).send({ quantity: 4 });
+    expect(stillTooMany.status).toBe(200); // decreasing is always allowed
+    const increase = await api().patch(`/api/cart/items/${pothos.id}`).set(bearer(token)).send({ quantity: 5 });
+    expect(increase.status).toBe(409);
+  });
+
+  it('returns 404 when updating an item that is not in the cart', async () => {
+    const pothos = await getProductByName('Golden Pothos');
+    const res = await api().patch(`/api/cart/items/${pothos.id}`).set(bearer(token)).send({ quantity: 1 });
+    expect(res.status).toBe(404);
+  });
+
   it('rejects a zero or negative quantity with 400', async () => {
     const pothos = await getProductByName('Golden Pothos');
     expect((await add(pothos.id, 0)).status).toBe(400);

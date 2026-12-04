@@ -47,13 +47,16 @@ async function updateItem(req, res) {
   const { productId } = req.validated.params;
   const { quantity } = req.validated.body;
   const product = await findProductOr404(productId);
-  assertStock(product, quantity);
-
-  const { count } = await prisma.cartItem.updateMany({
-    where: { userId: req.user.id, productId },
-    data: { quantity },
+  const existing = await prisma.cartItem.findUnique({
+    where: { userId_productId: { userId: req.user.id, productId } },
   });
-  if (count === 0) throw AppError.notFound('Item is not in your cart');
+  if (!existing) throw AppError.notFound('Item is not in your cart');
+
+  // Only check stock when INCREASING. If stock dropped below what is already
+  // in the cart, the customer must still be able to step the quantity down.
+  if (quantity > existing.quantity) assertStock(product, quantity);
+
+  await prisma.cartItem.update({ where: { id: existing.id }, data: { quantity } });
   res.json(await getCart(req.user.id));
 }
 
