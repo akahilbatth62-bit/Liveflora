@@ -33,6 +33,11 @@ function errorHandler(err, _req, res, _next) {
   } else if (err.type === 'entity.parse.failed') {
     status = 400; // malformed JSON body
     message = 'Malformed JSON in request body';
+  } else if (err.status >= 400 && err.status < 500) {
+    // Client errors raised by Express internals, e.g. 413 body too large or
+    // 404 from the static file server for a missing /assets file.
+    status = err.status;
+    message = err.expose ? err.message : 'Bad request';
   }
 
   if (status === 500 && env.nodeEnv !== 'test') {

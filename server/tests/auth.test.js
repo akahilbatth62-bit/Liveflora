@@ -54,6 +54,15 @@ describe('POST /api/auth/register', () => {
   });
 });
 
+describe('Request size limit', () => {
+  it('returns 413 (not 500) for a body larger than 100kb', async () => {
+    const res = await api()
+      .post('/api/auth/register')
+      .send({ name: 'x'.repeat(150_000), email: 'big@example.com', password: 'secret123' });
+    expect(res.status).toBe(413);
+  });
+});
+
 describe('POST /api/auth/login', () => {
   it('logs in with valid credentials', async () => {
     const res = await api().post('/api/auth/login').send(JANE);
