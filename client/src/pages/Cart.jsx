@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import Alert from '../components/Alert.jsx';
+import Spinner from '../components/Spinner.jsx';
 import { formatPrice } from '../utils/format.js';
 
 export default function Cart() {
-  const { cart, updateItem, removeItem } = useCart();
+  const { cart, ready, updateItem, removeItem } = useCart();
   const [error, setError] = useState('');
 
   // Wraps cart actions so a server rejection (e.g. "Only 3 available") is
@@ -22,6 +23,7 @@ export default function Cart() {
   const changeQty = run(updateItem);
   const remove = run(removeItem);
 
+  if (!ready) return <Spinner />;
   if (cart.items.length === 0) {
     return (
       <div className="container page empty" data-testid="cart-empty">

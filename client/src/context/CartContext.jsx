@@ -12,26 +12,35 @@ const EMPTY = { items: [], itemCount: 0, subtotalCents: 0, shippingCents: 0, tot
 export function CartProvider({ children }) {
   const { user } = useAuth();
   const [cart, setCart] = useState(EMPTY);
+  // Which user the current `cart` belongs to. Comparing it with the logged-in
+  // user tells pages whether the cart has been loaded yet. Without this, a page
+  // refresh on /checkout briefly sees an "empty" cart and redirects away.
+  const [loadedFor, setLoadedFor] = useState(undefined);
+  const userId = user?.id ?? null;
 
   const refresh = useCallback(async () => {
-    if (!user) return setCart(EMPTY);
-    setCart(await api.get('/cart'));
-  }, [user]);
+    setCart(userId ? await api.get('/cart') : EMPTY);
+    setLoadedFor(userId);
+  }, [userId]);
 
   useEffect(() => {
-    refresh().catch(() => setCart(EMPTY));
-  }, [refresh]);
+    refresh().catch(() => {
+      setCart(EMPTY);
+      setLoadedFor(userId); // stop showing a spinner even if loading failed
+    });
+  }, [refresh, userId]);
 
   const value = useMemo(
     () => ({
       cart,
+      ready: loadedFor === userId,
       refresh,
       addItem: async (productId, quantity = 1) => setCart(await api.post('/cart/items', { productId, quantity })),
       updateItem: async (productId, quantity) => setCart(await api.patch(`/cart/items/${productId}`, { quantity })),
       removeItem: async (productId) => setCart(await api.del(`/cart/items/${productId}`)),
       reset: () => setCart(EMPTY),
     }),
-    [cart, refresh],
+    [cart, loadedFor, userId, refresh],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

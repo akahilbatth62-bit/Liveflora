@@ -4,11 +4,12 @@ import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import Alert from '../components/Alert.jsx';
+import Spinner from '../components/Spinner.jsx';
 import { OrderSummary } from './Cart.jsx';
 
 export default function Checkout() {
   const { user, setUser } = useAuth();
-  const { cart, refresh, reset } = useCart();
+  const { cart, ready, refresh, reset } = useCart();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,6 +28,7 @@ export default function Checkout() {
     saveAddress: !user.addressLine1,
   });
 
+  if (!ready) return <Spinner />;
   if (cart.items.length === 0 && !busy) return <Navigate to="/cart" replace />;
 
   const update = (e) => {
