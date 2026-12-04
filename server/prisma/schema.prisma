@@ -1,0 +1,129 @@
+// Prisma schema: the single source of truth for the database structure.
+// Prisma reads this file to (1) create/alter SQL tables and (2) generate a
+// type-safe JavaScript client (`@prisma/client`).
+//
+// Portability note: we deliberately avoid database-specific features
+// (e.g. native enums, which SQLite lacks) so that switching to PostgreSQL or
+// MySQL only requires changing `provider` below and DATABASE_URL in .env.
+// Allowed values for "enum-like" string columns live in src/config/constants.js.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // change to "postgresql" or "mysql" to switch databases
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String // never store plain-text passwords
+  name         String
+  role         String   @default("CUSTOMER") // CUSTOMER | ADMIN
+
+  // Saved shipping address (optional until the user fills in their profile)
+  phone        String?
+  addressLine1 String?
+  addressLine2 String?
+  city         String?
+  state        String?
+  postalCode   String?
+  country      String?
+
+  cartItems CartItem[]
+  orders    Order[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  isPlant     Boolean   @default(false) // plants show care info; accessories do not
+  products    Product[]
+}
+
+model Product {
+  id          Int     @id @default(autoincrement())
+  name        String
+  slug        String  @unique
+  description String
+  // Money is stored as an integer number of cents to avoid floating-point
+  // rounding errors (0.1 + 0.2 !== 0.3 in JavaScript).
+  priceCents  Int
+  stock       Int     @default(0)
+  imageUrl    String?
+
+  // Care information (only meaningful for plants, so nullable)
+  careLevel String? // EASY | MODERATE | EXPERT
+  sunlight  String?
+  watering  String?
+
+  categoryId Int
+  category   Category    @relation(fields: [categoryId], references: [id])
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([categoryId])
+}
+
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  quantity  Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // One row per (user, product): adding the same product again bumps quantity.
+  @@unique([userId, productId])
+}
+
+model Order {
+  id         Int         @id @default(autoincrement())
+  userId     Int
+  user       User        @relation(fields: [userId], references: [id])
+  status     String      @default("PLACED") // PLACED | PROCESSING | SHIPPED | DELIVERED | CANCELLED
+  subtotalCents Int
+  shippingCents Int
+  totalCents    Int
+  items      OrderItem[]
+
+  // Shipping address is COPIED onto the order (a "snapshot"), so editing your
+  // profile later does not change where a past order was shipped.
+  shippingName   String
+  shippingLine1  String
+  shippingLine2  String?
+  shippingCity   String
+  shippingState  String
+  shippingPostal String
+  shippingCountry String
+
+  paymentLast4 String // simulated payment: we only keep the last 4 digits
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // Nullable so an admin can delete a product without destroying order history.
+  productId Int?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  // Snapshot of name and price at purchase time (prices can change later).
+  productName    String
+  unitPriceCents Int
+  quantity       Int
+}
